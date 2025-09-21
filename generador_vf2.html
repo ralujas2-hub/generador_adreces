@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador d'Adreces Electròniques Corporatives</title>
+
+    <!-- Lliberies externes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- S'afegeix Tailwind CSS per a estils moderns i responsius -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Estils personalitzats -->
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --primary-dark: #2980b9;
+            --success-color: #27ae60;
+            --success-dark: #219653; /* Darker green for hover */
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --info-color: #17a2b8;
+            --info-dark: #138496; /* Darker info blue for hover */
+            --light-bg: #f8f9fa;
+            --dark-text: #2c3e50;
+            --border-color: #dee2e6;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+            --border-radius: 8px;
+            --transition: all 0.3s ease;
+            --primary-color-rgb: 52, 152, 219;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; /* S'afegeix Inter com a primera opció */
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            background-color: var(--light-bg);
+            color: var(--dark-text);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            flex: 1;
+        }
+
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.5rem;
+            font-weight: 300;
+        }
+
+        .header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .header {
+                flex-direction: column;
+                text-align: center;
+                gap: 20px;
+            }
+        }
+
+        .panel {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .panel h3 {
+            margin: 0 0 20px 0;
+            color: var(--dark-text);
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark-text);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            transition: var(--transition);
+            background: #f8f9fa;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.1);
+        }
+
+        .form-input.is-invalid {
+            border-color: var(--danger-color);
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+        }
+
+        .help-text {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .validation-message {
+            font-size: 0.85rem;
+            color: var(--danger-color);
+            margin-top: 5px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .validation-message.show {
+            display: block;
+        }
+
+        .input-with-addons {
+            position: relative;
+            display: flex;
+        }
+
+        .input-with-addons .form-input {
+            flex-grow: 1;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .input-with-addons .btn-icon {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            background: var(--primary-color);
+            color: white;
+            padding: 12px 15px;
+            border: 2px solid var(--primary-color);
+            transition: var(--transition);
+        }
+
+        .input-with-addons .btn-icon:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: white;
+            min-width: 160px;
+            box-shadow: var(--shadow);
+            z-index: 10;
+            border-radius: var(--border-radius);
+            padding: 10px;
+            top: 100%;
+            left: auto;
+            right: 0;
+            margin-top: 5px;
+            border: 1px solid var(--border-color);
+            transform-origin: top right;
+            animation: fadeInScale 0.2s ease-out;
+        }
+
+        .dropdown-content.show {
+            display: block;
+        }
+
+        .dropdown-content .variable-tag {
+            display: block;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-family: monospace;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+        }
+
+        .dropdown-content .variable-tag:hover,
+        .dropdown-content .variable-tag:focus {
+            background-color: var(--primary-dark);
+            outline: none;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .variable-tag {
+            background: var(--primary-color);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            cursor: grab;
+            transition: var(--transition);
+            user-select: none;
+        }
+
+        .variable-tag:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .variable-tag:active {
+            cursor: grabbing;
+        }
+
+        .variable-tag.dragging {
+            opacity: 0.5;
+            transform: scale(0.9);
+        }
+
+        .pattern-input.drag-over {
+            border-color: var(--success-color);
+            background: rgba(39, 174, 96, 0.05);
+        }
+
+        .preview-container {
+            background: #f8f9fa;
+            border: 2px dashed var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .example-name {
+            font-weight: bold;
+            color: var(--dark-text);
+            margin-bottom: 10px;
+            text-align: left; /* Alineat a l'esquerra */
+			white-space: pre-line; /* ✅ fa que \n es mostri com salt de línia */
+
+        }
+
+        .preview-email {
+            font-size: 1.1rem;
+            color: var(--primary-dark);
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .variable-part-highlight {
+            color: var(--primary-color);
+            background: rgba(var(--primary-color-rgb), 0.1);
+            padding: 2px 0px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            text-decoration: none;
+            gap: 8px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .btn:disabled {
+            background-color: #a3c9f1 !important; /* Blau clar per a botons desactivats */
+            color: white !important;
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        /* Ensure success buttons darken on hover, like info buttons */
+        .btn-success:hover:not(:disabled) {
+            background-color: var(--success-dark);
+            color: white; /* Explicitly keep text white */
+        }
+
+        .btn-info {
+            background-color: var(--info-color);
+            color: white;
+        }
+
+        .btn-info:hover:not(:disabled) {
+            background-color: var(--info-dark); /* Using --info-dark for consistency */
+            color: white; /* Explicitly keep text white */
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #5a6268;
+        }
+
+        .btn-icon {
+            padding: 10px 15px;
+            width: auto;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        #downloadButtons {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            white-space: nowrap;
+            justify-content: center;
+            padding-bottom: 10px;
+        }
+
+        .message { /* This class is no longer used for error/warning display */
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .message.error { /* This class is no longer used for error/warning display */
+            background-color: #fcebeb;
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+
+        .message.warning { /* This class is no longer used for error/warning display */
+            background-color: #fff3cd;
+            color: var(--warning-color);
+            border: 1px solid var(--warning-color);
+        }
+
+        .notification {
+            position: fixed;
+            right: 20px;
+            background-color: var(--success-color);
+            color: white;
+            padding: 15px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            /* Per defecte, en una sola línia */
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 10px; 
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-20px);
+            transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* Nou estil per a notificacions d'error */
+        .notification.error {
+            background-color: #fcebeb; /* Light red background */
+            color: var(--danger-color); /* Darker red text */
+            border: 1px solid var(--danger-color);
+        }
+
+        /* Nou estil per a notificacions d'advertència */
+        .notification.warning {
+            background-color: #fff3cd; /* Light yellow background */
+            color: var(--warning-color); /* Darker yellow text */
+            border: 1px solid var(--warning-color);
+        }
+
+        /* Estil per a l'enllaç dins de la notificació */
+        .notification-link {
+            font-weight: bold;
+            color: white; /* Assegura que el text sigui visible sobre el fons de la notificació */
+            text-decoration: underline;
+            cursor: pointer;
+            transition: color 0.2s ease-in-out;
+        }
+
+        .notification.error .notification-link,
+        .notification.warning .notification-link {
+            color: var(--dark-text); /* Ensure link is visible on light backgrounds */
+        }
+
+        .notification-link:hover {
+            color: var(--primary-dark); /* Un canvi subtil en passar el ratolí */
+        }
+
+        .upload-container {
+            border: 3px dashed var(--primary-color);
+            border-radius: var(--border-radius);
+            /* Changed to flex container */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start; /* Align content from the start */
+            align-items: center; /* Center horizontally */
+            min-height: 250px; /* Ensure a minimum height for the drop zone */
+            padding: 0; /* Removed padding from container to allow label to fill */
+            text-align: center; /* Keep text alignment for children */
+            cursor: pointer;
+            transition: var(--transition);
+            background-color: rgba(var(--primary-color-rgb), 0.15);
+            position: relative;
+        }
+
+        .upload-container:hover,
+        .upload-container.drag-over {
+            background-color: rgba(var(--primary-color-rgb), 0.25);
+            border-color: var(--primary-dark);
+        }
+
+        /* New styles for the clickable label area */
+        .upload-area-label {
+            display: flex; /* Use flexbox for centering */
+            flex-direction: column; /* Stack children vertically */
+            justify-content: center; /* Center vertically */
+            align-items: center; /* Center horizontally */
+            width: 100%; /* Take full width of parent */
+            flex-grow: 1; /* Allow it to grow and fill available space */
+            cursor: pointer;
+            outline: none;
+            padding: 30px; /* Add internal padding for the clickable area */
+            border-radius: var(--border-radius); /* Apply border-radius */
+            transition: background-color 0.3s ease; /* Smooth transition for hover effect */
+        }
+
+        .upload-area-label:focus {
+            box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.4);
+        }
+
+        .upload-area-label .fas.fa-cloud-upload-alt {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 10px; /* Keep spacing between icon and text */
+            animation: cloudFloat 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes cloudFloat {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-15px); } /* Increased vertical movement (-15px) */
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+
+        /* Estils per a la informació del fitxer, fora del drag&drop */
+        .file-info {
+            margin-top: 20px; /* Espai superior per separar-lo de la zona de drop */
+            background: rgba(var(--primary-color-rgb), 0.1);
+            border: 1px solid var(--primary-color);
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.95rem;
+            color: var(--primary-color);
+            display: none; /* Amagat per defecte */
+            padding: 15px;
+            box-sizing: border-box;
+            width: 100%; /* Ocupa tot l'ample del panell */
+        }
+
+        .file-info i {
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+
+        .file-details {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #fileName {
+            font-weight: bold;
+            color: var(--primary-dark);
+        }
+        
+        #fileSize {
+            font-weight: bold;
+            color: #6c757d;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: nowrap;
+            gap: 20px;
+            margin-bottom: 30px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .stat-card {
+            background-color: #f0f4f7;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 15px 20px;
+            text-align: center;
+            min-width: 150px;
+            flex-grow: 0;
+            flex-shrink: 0;
+            flex-basis: auto;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+        }
+
+        .stat-card.warning {
+            background-color: #fff8e1;
+            border-color: var(--warning-color);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            line-height: 1;
+        }
+
+        .stat-card.warning .stat-number {
+            color: var(--warning-color);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            padding-right: 40px;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            font-size: 1.2rem;
+        }
+
+        .search-results-info {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            overflow-x: auto; /* Added for horizontal scrolling */
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+            background-color: white;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.02);
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            table-layout: auto; /* Changed to auto to allow columns to determine width */
+            min-width: 600px; /* Added a minimum width to ensure content is readable */
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+            word-wrap: break-word;
+            /* Added vertical border */
+            border-right: 1px solid var(--border-color);
+        }
+
+        /* Remove right border from the last column */
+        .results-table th:last-child,
+        .results-table td:last-child {
+            border-right: none;
+        }
+
+        .results-table th {
+            background-color: #e9ecef;
+            font-weight: bold;
+            color: var(--dark-text);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1);
+        }
+
+        /* Estil per a files no duplicades (fons verd clar) */
+        .results-table tbody tr {
+            background-color: #e6ffe6; /* Light green */
+        }
+
+        .results-table tbody tr:hover {
+            background-color: #f1f7fc;
+        }
+
+        /* Estil per a files duplicades (fons vermell clar) */
+        .results-table .duplicate-row {
+            background-color: #ffe6e6; /* Light red */
+            color: var(--danger-color); /* Keep text color for duplicates */
+        }
+
+        .results-table .duplicate-row .fas.fa-exclamation-triangle {
+            color: var(--warning-color); /* Keep warning icon color */
+        }
+
+        /* Estils per a cel·les buides ressaltades */
+        .results-table td.empty-cell-highlight {
+            background-color: #fef2f2; /* Very light red/pink for empty cells, softer */
+            border: 1px dashed var(--danger-color); /* Add a dashed border for emphasis */
+            text-decoration: none; /* Ensure no underline */
+            cursor: default; /* Ensure no pointer cursor */
+        }
+        /* Ensure empty-cell-highlight doesn't override duplicate-row background */
+        .results-table .duplicate-row td.empty-cell-highlight {
+            background-color: #fcebeb; /* Slightly darker pink for empty cells in duplicate rows, still soft */
+        }
+
+        /* Estils per a l'edició a la taula */
+        .results-table td.editable {
+            cursor: pointer;
+            position: relative;
+            text-decoration: underline dotted var(--primary-color);
+            padding-right: 30px; /* Space for the icon */
+        }
+        .results-table td.editable:hover {
+            background-color: #dbe9f5; /* A more distinct light blue on hover */
+            outline: 2px solid var(--primary-color); /* More prominent border */
+            outline-offset: -3px; /* Keep it inside the cell */
+        }
+        .editable-cell-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--primary-color);
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .edit-icon {
+            position: absolute;
+            right: 8px; /* Position to the right */
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d; /* Grey color for the icon */
+            font-size: 0.9em;
+            opacity: 1; /* Always visible */
+            pointer-events: none; /* Ensure it doesn't interfere with click */
+        }
+
+        /* Removed .results-table td.editable:hover .edit-icon rule */
+
+        .edit-tooltip {
+            position: absolute;
+            bottom: 100%; /* Position above the cell */
+            left: 50%;
+            transform: translateX(-50%) translateY(-5px); /* Center horizontally and add slight offset */
+            background-color: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            white-space: nowrap;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+        }
+
+        .edit-tooltip.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-10px); /* Move slightly up when shown */
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+            padding-top: 60px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+            animation: slideIn 0.3s ease-out;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--dark-text);
+        }
+
+        .modal-body {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 10px;
+			padding-left: 15px;
+
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 0;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #777;
+            text-decoration: none;
+            outline: none;
+        }
+
+        .modal-section {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .modal-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .modal-section-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .modal-list {
+            list-style-type: disc;
+            margin-left: 20px;
+            padding: 0;
+        }
+
+        .modal-list li {
+            margin-bottom: 5px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .radio-group, .checkbox-group {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-group label, .checkbox-group label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .radio-group input[type="radio"], .checkbox-group input[type="checkbox"] {
+            margin-right: 8px;
+            transform: scale(1.2);
+        }
+
+        #columnMappingSection .column-map-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        #columnMappingSection .column-map-item label {
+            flex-basis: 120px;
+            flex-shrink: 0;
+        }
+
+        #columnMappingSection .column-map-item select {
+            flex-grow: 1;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background-color: #f8f9fa;
+        }
+
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Estils per al missatge d'error dins del modal */
+        /* Aquesta classe ja no es fa servir per a errors de mapeig */
+        .modal-alert {
+            display: none; /* Amagat per defecte */
+            background-color: #fcebeb; /* Fons vermell clar */
+            color: var(--danger-color); /* Text vermell fosc */
+            border: 1px solid var(--danger-color);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 20px; /* Espai sota el missatge */
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .modal-alert.show {
+            display: flex;
+        }
+		
+		/* Estil per a la primera ocurrència d'adreça duplicada (fons verd clar) */
+		.results-table .duplicate-row-first {
+			background-color: #e6ffe6; /* Light green */
+			color: var(--success-color); /* Green text */
+		}
+
+		/* Estil per a la resta d'ocurrències d'adreça duplicada (fons vermell clar) */
+		.results-table .duplicate-row-other {
+			background-color: #ffe6e6; /* Light red */
+			color: var(--danger-color); /* Red text */
+		}
+
+		/* Mantenir l'estil existent per als icones de warning */
+		.results-table .duplicate-row-first .fas.fa-exclamation-triangle,
+		.results-table .duplicate-row-other .fas.fa-exclamation-triangle {
+			color: var(--warning-color); /* Keep warning icon color */
+		}
+
+		/* Estils per a cel·les buides ressaltades en files duplicades */
+		.results-table .duplicate-row-first td.empty-cell-highlight,
+		.results-table .duplicate-row-other td.empty-cell-highlight {
+			background-color: #fcebeb; /* Slightly darker pink for empty cells in duplicate rows */
+		}
+    </style>
+</head>
+<body>
+    <!-- Chosen Palette: Minimalista Blau (Basada en #3498db) -->
+    <!-- Application Structure Plan: L'aplicació està dissenyada com una SPA amb una estructura de dues columnes principals per a la configuració del patró i la càrrega de dades, seguit d'una secció de resultats dinàmica. L'objectiu és proporcionar una experiència d'usuari intuïtiva i lineal per a la generació d'adreces de correu. La capçalera conté accions globals (informació, configuració). La secció de resultats es mostra només després del processament, amb estadístiques clares, una taula interactiva i opcions d'exportació. La navegació és principalment a través de la interacció amb els formularis i els modals. Aquesta estructura es tria per la seva claredat, facilitat d'ús i per guiar l'usuari a través del flux de treball de generació d'adreces de correu. -->
+    <!-- Visualization & Content Choices:
+    - Capçalera: Informació general de l'aplicació i accions globals (informació, configuració). Goal: Orientació ràpida. Presentation: Títol, subtítol, botons amb icones. Interaction: Clic per obrir modals. Justification: Accés ràpid a funcions clau. Library/Method: HTML/CSS.
+    - Panell de Configuració del Patró: Permet a l'usuari definir el format de les adreces. Goal: Personalització de la generació. Presentation: Camps d'entrada de text, desplegable de variables, previsualització en temps real. Interaction: Entrada de text, clic per inserir variables, actualització dinàmica de la previsualització, validació en temps real. Justification: Control total sobre el format amb feedback visual instantani. Library/Method: HTML/CSS/JavaScript.
+    - Panell de Càrrega de Dades: Permet carregar el full de càlcul i iniciar el procés. Goal: Entrada de dades. Presentation: Zona de drag-and-drop, informació del fitxer carregat, missatges d'estat, botó de processament. Interaction: Drag-and-drop, selecció de fitxer, clic per processar. Justification: Mètode de càrrega de fitxers modern i clar. Library/Method: HTML/CSS/JavaScript.
+    - Secció de Resultats: Mostra les estadístiques i la taula d'adreces generades. Goal: Anàlisi i exportació de resultats. Presentation: Targetes d'estadístiques (total, únics, duplicats), barra de cerca, taula de dades. Interaction: Cerca en temps real, edició directa de cel·les d'email amb revalidació de duplicats, botons de descàrrega. Justification: Visió overview ràpida i detallada amb capacitat de correcció i exportació. Library/Method: HTML/CSS/JavaScript.
+    - Modals (Informació i Configuració Avançada): Proporcionen informació addicional i opcions avançades. Goal: Configuració detallada i ajuda. Presentation: Contingut textual, llistes, opcions de ràdio/checkbox, selectors d'assignació de columnes. Interaction: Obertura/tancament, selecció d'opcions. Justification: Mantenir la interfície principal neta mentre s'ofereixen opcions complexes. Library/Method: HTML/CSS/JavaScript.
+    - Notificacions: Feedback a l'usuari sobre accions completades. Goal: Usabilitat i feedback. Presentation: Missatges flotants. Interaction: Apareixen i desapareixen automàticament. Justification: Informació no intrusiva. Library/Method: HTML/CSS/JavaScript.
+    - Totes les visualitzacions i elements interactius s'implementen utilitzant HTML, CSS (Tailwind) i JavaScript pur.
+    - Confirmació d'ús exclusiu de Canvas per a gràfics (si s'implementessin), i d'HTML/CSS/Unicode per a icones/diagrames.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Notificació flotant per a missatges d'èxit o informació -->
+    <div id="notification" class="notification" aria-live="polite" aria-atomic="true">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText"></span>
+    </div>
+
+    <!-- Nova notificació per a informació específica (ex. mapeig de columnes) -->
+    <div id="infoNotification" class="notification info" aria-live="polite" aria-atomic="true">
+        <i class="fas fa-info-circle"></i>
+        <span id="infoNotificationText"></span>
+    </div>
+
+    <!-- Nova notificació per a advertències/errors de camps buits -->
+    <div id="emptyFieldsWarningNotification" class="notification warning" aria-live="polite" aria-atomic="true">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span id="emptyFieldsWarningNotificationText"></span>
+    </div>
+
+    <!-- Capçalera de l'aplicació -->
+    <header class="header">
+        <div class="header-content">
+            <h1><i class="fas fa-envelope"></i> Generador d'Adreces Electròniques</h1>
+            <p>Crea adreces electròniques corporatives de forma automàtica i eficient</p>
+        </div>
+        <div class="header-actions">
+            <!-- Botó per obrir el modal d'informació -->
+            <button class="btn btn-info" id="infoBtn" aria-controls="instructionsModal">
+                <i class="fas fa-info-circle"></i> Més informació
+            </button>
+            <!-- Botó per obrir el modal de configuració avançada -->
+            <button class="btn btn-primary" id="settingsBtn" aria-controls="settingsModal">
+                <i class="fas fa-cogs"></i> Configuració
+            </button>
+        </div>
+    </header>
+
+    <!-- Contingut principal de l'aplicació (dividit en dos panells) -->
+    <main class="container">
+        <!-- Panell de configuració del patró -->
+        <section class="panel">
+            <h3><i class="fas fa-cog"></i> Configuració del Patró</h3>
+            <p class="help-text">Defineix el format de les adreces electròniques utilitzant variables, caràcters, nombres i el domini del teu centre/empresa.</p>
+			<br>
+            <div class="form-group">
+                <label for="pattern" class="form-label">Patró del nom d'usuari de l'adreça electrònica:</label>
+                <div class="input-with-addons">
+                    <input type="text" id="pattern" value="{nom}.{cognom1}25" class="form-input pattern-input" aria-describedby="patternHelp patternValidationMessage">
+                    <button class="btn btn-icon btn-secondary" id="insertVariableBtn" aria-label="Inserir variable al patró">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <div id="variableDropdown" class="dropdown-content">
+                        <span class="variable-tag" data-var="{inicial_nom}" tabindex="0" role="button">inicial_nom</span>
+                        <span class="variable-tag" data-var="{nom}" tabindex="0" role="button">nom</span>
+                        <span class="variable-tag" data-var="{cognom1}" tabindex="0" role="button">cognom1</span>
+                        <span class="variable-tag" data-var="{cognom2}" tabindex="0" role="button">cognom2</span>
+                    </div>
+                </div>
+                <small id="patternHelp" class="help-text">Utilitza variables com <b>{inicial_nom}, {nom}, {cognom1} i {cognom2} </b>.</small>
+                <div id="patternValidationMessage" class="validation-message" aria-live="polite">El patró ha de contenir almenys una variable vàlida.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="domain" class="form-label">Domini de centre/empresa (p. ex., domini.cat):</label>
+                <input type="text" id="domain" value="domini.cat" class="form-input" placeholder="domini.cat" aria-describedby="domainHelp domainValidationMessage">
+                <div id="domainValidationMessage" class="validation-message" aria-live="polite">El domini no pot estar buit.</div>
+            </div>
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+
+            
+            <div class="example-name" id="exampleNameDisplay">Exemple d'adreça electrònica amb l'usuària: Maria del Carme Núnez Cano</div>
+            
+            <!-- Contenidor de previsualització de l'email generat -->
+            <div class="preview-container">
+                <div class="preview-email" id="patternPreview" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <!-- Panell de càrrega de dades -->
+        <section class="panel">
+            <h3><i class="fas fa-upload"></i> Carregar Dades</h3>
+            <p class="help-text">Arrossega i deixa anar el teu full de càlcul o fes clic per seleccionar-lo. Un cop carregat, podràs generar les adreces.</p>
+			<br>
+            <!-- Àrea de càrrega de fitxers (drag & drop) -->
+            <div class="upload-container" id="dropZone" role="group" aria-labelledby="uploadIcon">
+                <!-- La label ara engloba tota la zona clicable -->
+                <label for="excelFile" class="upload-area-label" id="uploadIcon" tabindex="0">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <div>
+                        <p style="margin: 15px 0 5px 0; color: #6c757d;">Fes clic al núvol o arrossega i deixa anar l'arxiu aquí</p>
+                        <small style="color: #6c757d;">Formats acceptats: .xlsx, .xls</small>
+                    </div>
+                    <input type="file" id="excelFile" accept=".xlsx,.xls" class="visually-hidden" aria-label="Seleccionar full de càlcul" />
+                </label>
+            </div>
+
+            <!-- Informació del fitxer carregat (nom i mida) - MOVIDA AQUÍ -->
+            <div class="file-info" id="fileInfo">
+                <div class="file-details">
+                    <i class="fas fa-file-excel"></i>
+                    <span id="fileName"></span>
+                    <span id="fileSize"></span>
+                </div>
+            </div>
+
+            <!-- Grup de botons d'acció (Generar adreces) -->
+            <!-- Aquest div s'amagarà/mostrarà amb JavaScript -->
+            <div class="button-group" id="processButtonGroup" style="display: block;">
+                <button id="processBtn" class="btn btn-primary" disabled aria-busy="false">
+                    <span id="processBtnText"><i class="fas fa-magic"></i> Generar Adreces</span>
+                    <span class="loader" style="display:none;"></span> <!-- Spinner de càrrega -->
+                </button>
+            </div>
+
+            <!-- Grup de botons de descàrrega (inicialment amagat) -->
+            <div class="button-group" id="downloadButtons" style="display: none;">
+                <button id="downloadXlsxBtn" class="btn btn-success">
+                    <i class="fas fa-file-excel"></i>
+                    Descarregar XLSX
+                </button>
+                <button id="downloadCsvBtn" class="btn btn-success">
+                    <i class="fas fa-file-csv"></i>
+                    Descarregar CSV
+                </button>
+                <button id="copyBtn" class="btn btn-info">
+                    <i class="fas fa-copy"></i>
+                    Copiar taula
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Secció de resultats (inicialment amagada) -->
+    <section class="panel results-section" id="resultsSection" style="display: none;">
+        <h3><i class="fas fa-table"></i> Resultats</h3>
+        <p class="help-text">Revisa les adreces generades. Pots cercar o fer clic en una adreça electrònica per modificar-la directament.</p>
+
+        <!-- Estadístiques de les adreces generades -->
+        <div class="stats-container" id="statsContainer">
+            <div class="stat-card">
+                <div class="stat-number" id="totalEmails">0</div>
+                <div class="stat-label">Total d'adreces</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="uniqueEmails">0</div>
+                <div class="stat-label">Adreces úniques</div>
+            </div>
+            <div class="stat-card warning" id="duplicatesCard" style="display: none;">
+                <div class="stat-number" id="duplicateEmails">0</div>
+                <div class="stat-label">Adreces duplicades</div>
+            </div>
+        </div>
+
+        <!-- Barra de cerca per filtrar resultats -->
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Cerca per nom, cognom, adreça electrònica, duplicats (Sí/No), cel·les buides (buit/buits/buida/buides) ..."
+                   class="form-input search-input" aria-label="Cercar adreces">
+            <i class="fas fa-search search-icon" aria-hidden="true"></i>
+            <div id="searchResults" class="search-results-info" aria-live="polite"></div>
+        </div>
+
+        <!-- Contenidor de la taula de resultats -->
+        <div class="table-container" tabindex="0" role="region" aria-label="Taula de resultats d'adreces de correu">
+            <table id="resultTable" class="results-table">
+				<thead>
+					<tr>
+						<th scope="col">#</th>
+						<th scope="col"><i class="fas fa-user"></i> Nom</th>
+						<th scope="col"><i class="fas fa-user-tag"></i> Cognom 1</th>
+						<th scope="col"><i class="fas fa-user-tag"></i> Cognom 2</th>
+						<th scope="col"><i class="fas fa-envelope"></i> Adreça electrònica (editable)</th>
+						<th scope="col"><i class="fas fa-exclamation-triangle"></i> Adreça duplicada?</th>
+					</tr>
+				</thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Modal d'Informació (inicialment amagat) -->
+    <div id="instructionsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitleInfo">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitleInfo" class="modal-title">Informació del Generador</h2>
+                <button class="close" aria-label="Tancar informació">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <div class="modal-section-title">Format de les adreces generades:</div>
+                    <ul class="modal-list">
+                        <li><strong>Text:</strong> sempre en minúscules</li>
+						<li><strong>Noms compostos:</strong> opció per triar entre la primera paraula rellevant, l'última paraula rellevant o la concatenació de tot el nom </li>
+                        <li><strong>Cognoms compostos:</strong> es concatenen sempre, sense espais</li>
+                        <li><strong>Opció per generar adreces sense accents ni dièresis</strong></li>
+                        <li><strong>Opció per canviar la "ñ" per "n"</strong></li>
+                    </ul>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">Estructura del full de càlcul d'entrada:</div>
+                    <p class="help-text">El full de càlcul d'entrada ha de contenir, com a mínim, les 3 columnes següents (no importa l'ordre)</p>
+                    <ul class="modal-list">
+                        <li><strong>Nom:</strong> columna amb el nom de pila</li>
+                        <li><strong>Cognom 1:</strong> columna amb el primer cognom</li>
+                        <li><strong>Cognom 2:</strong> columna amb el segon cognom (pot estar buida)</li>
+                    </ul>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">Estructura del full de càlcul de sortida:</div>
+					<p class="help-text">El full de càlcul de sortida contindrà les 6 columnes següents:</p>
+                    <ul class="modal-list">
+						<li><strong>#:</strong> numeració dels usuaris</li>
+                        <li><strong>Nom, Cognom 1, Cognom 2:</strong> dades originals</li>
+                        <li><strong>Adreça electrònica:</strong> adreça generada</li>
+                        <li><strong>Adreça duplicada?:</strong> indicador de duplicats</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nou Modal de Configuració Avançada (inicialment amagat) -->
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitleSettings">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitleSettings" class="modal-title">Configuració Avançada</h2>
+                <button class="close" aria-label="Tancar configuració">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- S'elimina el missatge d'alerta dins del modal, ja que la selecció serà obligatòria -->
+                <!-- <div id="settingsModalAlert" class="modal-alert" role="alert" aria-live="assertive">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span id="settingsModalAlertText"></span>
+                </div> -->
+
+                <div class="modal-section">
+                    <div class="modal-section-title">Gestió de Noms Compostos:</div>
+                    <p class="help-text">Defineix com es tracten els noms compostos (p. ex., "Maria del Carme").</p>
+				<div class="radio-group">
+					<label>
+						<input type="radio" name="compoundNameHandling" value="first" checked>
+						Utilitzar només la primera paraula rellevant (p. ex., "maria")
+					</label>
+					<label>
+						<input type="radio" name="compoundNameHandling" value="last">
+						Utilitzar només l'última paraula rellevant (p. ex., "carme")
+					</label>
+					<label>
+						<input type="radio" name="compoundNameHandling" value="all_concatenated">
+						Concatenar totes les paraules (p. ex., "mariadelcarme")
+					</label>
+				</div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">Normalització de Caràcters:</div>
+                    <p class="help-text">Controla la conversió de caràcters especials.</p>
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="normalizeAccents" checked>
+                            Eliminar accents i dièresis (p. ex., "à" -> "a")
+                        </label>
+                        <label>
+                            <input type="checkbox" id="replaceNWithN" checked>
+                            Canviar "ñ" per "n"
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Secció de Separador de Variables eliminada -->
+
+                <div class="modal-section">
+                    <div class="modal-section-title">Assignació de Columnes:</div>
+                    <p class="help-text">Si els noms de les capçaleres del teu full de càlcul no són els estàndard, pots assignar-los aquí. (Requereix full de càlcul carregat)</p>
+                    <div id="columnMappingSection">
+                        <p class="text-muted">Carrega un full de càlcul per veure les opcions d'assignació de columnes.</p>
+                        <!-- Les opcions de mapeig es generaran aquí amb JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de l'aplicació (tot el JavaScript incrustat aquí) -->
+    <script>
+        class EmailGenerator {
+            constructor() {
+                this.elements = {
+                    excelFile: document.getElementById('excelFile'),
+                    dropZone: document.getElementById('dropZone'),
+                    fileName: document.getElementById('fileName'),
+                    fileSize: document.getElementById('fileSize'),
+                    fileInfo: document.getElementById('fileInfo'),
+                    processButtonGroup: document.getElementById('processButtonGroup'), // Nou element
+                    processBtn: document.getElementById('processBtn'),
+                    processBtnText: document.getElementById('processBtnText'),
+                    loader: document.querySelector('.loader'),
+                    downloadXlsxBtn: document.getElementById('downloadXlsxBtn'),
+                    downloadCsvBtn: document.getElementById('downloadCsvBtn'),
+                    copyBtn: document.getElementById('copyBtn'),
+                    downloadButtons: document.getElementById('downloadButtons'),
+                    resultTableBody: document.querySelector('#resultTable tbody'),
+                    resultsSection: document.getElementById('resultsSection'),
+                    totalEmails: document.getElementById('totalEmails'),
+                    uniqueEmails: document.getElementById('uniqueEmails'),
+                    duplicateEmails: document.getElementById('duplicateEmails'),
+                    duplicatesCard: document.getElementById('duplicatesCard'),
+                    patternInput: document.getElementById('pattern'),
+                    domainInput: document.getElementById('domain'),
+                    patternPreview: document.getElementById('patternPreview'),
+                    searchInput: document.getElementById('searchInput'),
+                    searchResults: document.getElementById('searchResults'),
+                    notification: document.getElementById('notification'),
+                    notificationText: document.getElementById('notificationText'),
+                    infoNotification: document.getElementById('infoNotification'), // NOU
+                    infoNotificationText: document.getElementById('infoNotificationText'), // NOU
+                    emptyFieldsWarningNotification: document.getElementById('emptyFieldsWarningNotification'), 
+                    emptyFieldsWarningNotificationText: document.getElementById('emptyFieldsWarningNotificationText'), 
+                    infoBtn: document.getElementById('infoBtn'),
+                    instructionsModal: document.getElementById('instructionsModal'),
+                    settingsBtn: document.getElementById('settingsBtn'),
+                    settingsModal: document.getElementById('settingsModal'),
+                    modalCloseButtons: document.querySelectorAll('.modal .close'),
+                    insertVariableBtn: document.getElementById('insertVariableBtn'),
+                    variableDropdown: document.getElementById('variableDropdown'),
+                    variableTags: document.querySelectorAll('#variableDropdown .variable-tag'),
+                    compoundNameHandlingRadios: document.querySelectorAll('input[name="compoundNameHandling"]'),
+                    normalizeAccentsCheckbox: document.getElementById('normalizeAccents'),
+                    replaceNWithNCheckbox: document.getElementById('replaceNWithN'),
+                    columnMappingSection: document.getElementById('columnMappingSection'),
+                    patternValidationMessage: document.getElementById('patternValidationMessage'),
+                    domainValidationMessage: document.getElementById('domainValidationMessage'), // NOU
+                    exampleNameDisplay: document.getElementById('exampleNameDisplay'), 
+                };
+
+                this.rawExcelData = null;
+                this.processedData = [];
+                this.filteredData = [];
+                this.currentHeaders = []; // Stores unique, processed headers for display and mapping
+                this.originalHeaderIndexMap = {}; // Maps unique header name to its original column index in raw data
+                this.isSettingsModalForcedOpen = false; 
+                this.hasGeneratedEmails = false; 
+
+                this.config = {
+                    requiredColumns: {
+                        'Nom': '', 
+                        'Cognom 1': '',
+                        'Cognom 2': '' 
+                    },
+                    compoundNameHandling: 'first',
+                    normalizeAccents: true,
+                    replaceNWithN: true 
+                };
+
+                this.initialConfigSnapshot = {
+                    config: JSON.stringify(this.config),
+                    pattern: '',
+                    domain: ''
+                };
+
+                this.exampleData = {
+                    nom: 'Maria del Carme',
+                    cognom1: 'Núñez',
+                    cognom2: 'Cano'
+                };
+
+                this.initEventListeners();
+                this.loadSettings();
+                this.updatePatternPreview();
+                this.updateProcessButtonVisibility(); 
+            }
+
+            initEventListeners() {
+                this.elements.excelFile.addEventListener('change', this.handleFileSelect.bind(this));
+                this.elements.dropZone.addEventListener('dragover', this.handleDragOver.bind(this));
+                this.elements.dropZone.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                this.elements.dropZone.addEventListener('drop', this.handleDrop.bind(this));
+
+                this.elements.processBtn.addEventListener('click', () => this.processData(false)); 
+                this.elements.downloadXlsxBtn.addEventListener('click', this.downloadXlsx.bind(this));
+                this.elements.downloadCsvBtn.addEventListener('click', this.downloadCsv.bind(this));
+                this.elements.copyBtn.addEventListener('click', this.copyTableToClipboard.bind(this));
+
+                this.elements.patternInput.addEventListener('input', () => {
+                    this.updatePatternPreview();
+                    this.saveSettings();
+                    this.updateProcessButtonVisibility(); // Ensure visibility is updated on pattern change
+                });
+                this.elements.domainInput.addEventListener('input', () => {
+                    this.validateDomainInput(); // Validate domain on input
+                    this.updatePatternPreview();
+                    this.saveSettings();
+                    this.updateProcessButtonVisibility(); // Ensure visibility is updated on domain change
+                });
+
+                this.elements.searchInput.addEventListener('input', this.handleSearch.bind(this));
+
+                this.elements.infoBtn.addEventListener('click', () => this.openModal(this.elements.instructionsModal));
+                
+                this.elements.settingsBtn.addEventListener('click', () => {
+                    this.initialConfigSnapshot = {
+                        config: JSON.stringify(this.config),
+                        pattern: this.elements.patternInput.value,
+                        domain: this.elements.domainInput.value
+                    };
+
+                    if (this.rawExcelData) { 
+                        this.isSettingsModalForcedOpen = true;
+                    }
+                    this.openModal(this.elements.settingsModal);
+                });
+
+                this.elements.modalCloseButtons.forEach(button => {
+                    button.addEventListener('click', (event) => {
+                        this.closeModal(event.target.closest('.modal'));
+                    });
+                });
+                window.addEventListener('click', (event) => {
+                    if (event.target.classList.contains('modal')) {
+                        this.closeModal(event.target);
+                    }
+                });
+
+                this.elements.insertVariableBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.elements.variableDropdown.classList.toggle('show');
+                });
+
+                this.elements.variableTags.forEach(tag => {
+                    tag.addEventListener('click', (e) => {
+                        this.insertVariable(e.target.dataset.var);
+                        this.elements.variableDropdown.classList.remove('show');
+                    });
+                    tag.setAttribute('draggable', true);
+                    tag.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', e.target.dataset.var);
+                        e.target.classList.add('dragging');
+                    });
+                    tag.addEventListener('dragend', (e) => {
+                        e.target.classList.remove('dragging');
+                    });
+                });
+
+                this.elements.patternInput.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.add('drag-over');
+                });
+                this.elements.patternInput.addEventListener('dragleave', (e) => {
+                    e.currentTarget.classList.remove('drag-over');
+                });
+                this.elements.patternInput.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.remove('drag-over');
+                    const variable = e.dataTransfer.getData('text/plain');
+                    if (variable) {
+                        this.insertVariable(variable);
+                    }
+                });
+
+                this.elements.compoundNameHandlingRadios.forEach(radio => {
+                    radio.addEventListener('change', (e) => {
+                        this.config.compoundNameHandling = e.target.value;
+                        this.saveSettings();
+                        this.updatePatternPreview();
+                        this.updateProcessButtonVisibility();
+                    });
+                });
+                this.elements.normalizeAccentsCheckbox.addEventListener('change', (e) => {
+                    this.config.normalizeAccents = e.target.checked;
+                    this.saveSettings();
+                    this.updatePatternPreview();
+                    this.updateProcessButtonVisibility();
+                });
+                this.elements.replaceNWithNCheckbox.addEventListener('change', (e) => {
+                    this.config.replaceNWithN = e.target.checked;
+                    this.saveSettings();
+                    this.updatePatternPreview();
+                    this.updateProcessButtonVisibility();
+                    console.log('Checkbox "Canviar ñ per n" changed. New config.replaceNWithN:', this.config.replaceNWithN);
+                });
+
+                // Event listener for column mapping select changes
+                this.elements.columnMappingSection.addEventListener('change', (e) => {
+                    if (e.target.tagName === 'SELECT' && e.target.dataset.targetKey) {
+                        this.config.requiredColumns[e.target.dataset.targetKey] = e.target.value;
+                        this.saveSettings();
+                        this.updateProcessButtonVisibility();
+                    }
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!this.elements.insertVariableBtn.contains(e.target) && !this.elements.variableDropdown.contains(e.target)) {
+                        this.elements.variableDropdown.classList.remove('show');
+                    }
+                });
+
+                this.elements.resultTableBody.addEventListener('click', this.handleTableEdit.bind(this));
+
+                // Generic listener for notification links
+                document.addEventListener('click', (event) => {
+                    const notificationLink = event.target.closest('.notification-link');
+                    if (notificationLink) {
+                        event.preventDefault(); 
+                        this.scrollToColumnMapping();
+                        // Find the parent notification and hide it
+                        const parentNotification = notificationLink.closest('.notification');
+                        if (parentNotification) {
+                            parentNotification.classList.remove('show');
+                        }
+                        if (this.rawExcelData) {
+                            this.isSettingsModalForcedOpen = true;
+                        }
+                        this.openModal(this.elements.settingsModal); 
+                    }
+                });
+            }
+
+            loadSettings() {
+                try {
+                    const savedSettings = JSON.parse(localStorage.getItem('emailGeneratorSettings'));
+                    if (savedSettings) {
+                        this.config = {
+                            ...this.config,
+                            ...savedSettings,
+                            requiredColumns: {
+                                ...this.config.requiredColumns, 
+                                ...savedSettings.requiredColumns 
+                            }
+                        };
+
+                        this.elements.compoundNameHandlingRadios.forEach(radio => {
+                            radio.checked = (radio.value === this.config.compoundNameHandling);
+                        });
+                        this.elements.normalizeAccentsCheckbox.checked = this.config.normalizeAccents;
+                        this.elements.replaceNWithNCheckbox.checked = this.config.replaceNWithN; 
+
+                        this.elements.patternInput.value = savedSettings.pattern !== undefined ? savedSettings.pattern : '{nom}.{cognom1}25';
+                        this.elements.domainInput.value = savedSettings.domain !== undefined ? savedSettings.domain : 'domini.cat';
+                    } else {
+                        this.elements.patternInput.value = '{nom}.{cognom1}25';
+                        this.elements.domainInput.value = 'domini.cat';
+                    }
+                    console.log('Configuració carregada. replaceNWithN inicial:', this.config.replaceNWithN);
+                } catch (e) {
+                    console.error("Error carregant la configuració de localStorage:", e);
+                    this.elements.patternInput.value = '{nom}.{cognom1}25';
+                    this.elements.domainInput.value = 'domini.cat';
+                }
+                this.initialConfigSnapshot = {
+                    config: JSON.stringify(this.config),
+                    pattern: this.elements.patternInput.value,
+                    domain: this.elements.domainInput.value
+                };
+            }
+
+            saveSettings() {
+                try {
+                    const settingsToSave = {
+                        ...this.config,
+                        pattern: this.elements.patternInput.value,
+                        domain: this.elements.domainInput.value
+                    };
+                    localStorage.setItem('emailGeneratorSettings', JSON.stringify(settingsToSave));
+                } catch (e) {
+                    console.error("Error guardant la configuració a localStorage:", e);
+                }
+            }
+
+            normalizeText(text) {
+                if (!text) return '';
+                text = String(text).toLowerCase().trim();
+
+                const N_TILDE_CHAR = 'ñ';
+                const N_CHAR = 'n';
+                const PLACEHOLDER = '__NTILDE_PLACEHOLDER__'; 
+
+                if (!this.config.replaceNWithN) {
+                    text = text.replace(new RegExp(N_TILDE_CHAR, 'g'), PLACEHOLDER);
+                } else {
+                    text = text.replace(new RegExp(N_TILDE_CHAR, 'g'), N_CHAR);
+                }
+
+                if (this.config.normalizeAccents) {
+                    text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                }
+
+                if (!this.config.replaceNWithN) {
+                    text = text.replace(new RegExp(PLACEHOLDER, 'g'), N_TILDE_CHAR);
+                }
+
+                return text;
+            }
+
+            generateEmail(person, pattern, domain) {
+                // Ensure we use the mapped names to get the correct content from the 'person' object
+                const nomColMappedName = this.config.requiredColumns['Nom'];
+                const cognom1ColMappedName = this.config.requiredColumns['Cognom 1'];
+                const cognom2ColMappedName = this.config.requiredColumns['Cognom 2'];
+
+                const nom = nomColMappedName ? this.normalizeText(person[nomColMappedName]) : '';
+                const cognom1 = cognom1ColMappedName ? this.normalizeText(person[cognom1ColMappedName]) : '';
+                const cognom2 = cognom2ColMappedName ? this.normalizeText(person[cognom2ColMappedName]) : ''; 
+                const normalizedDomain = this.normalizeText(domain).replace(/^@/, '');
+
+                let firstNamePart = '';
+                if (this.config.compoundNameHandling === 'first') {
+                    firstNamePart = nom.split(' ')[0] || '';
+                } else if (this.config.compoundNameHandling === 'last') {
+					const parts = nom.trim().split(' ');
+					firstNamePart = parts[parts.length - 1] || '';
+				} else {
+                    firstNamePart = nom.replace(/\s+/g, '');
+                }
+
+                let email = pattern;
+                email = email.replace(/{nom}/g, firstNamePart);
+                email = email.replace(/{inicial_nom}/g, firstNamePart.charAt(0) || '');
+                email = email.replace(/{cognom1}/g, cognom1.replace(/\s+/g, ''));
+                email = email.replace(/{cognom2}/g, cognom2 ? cognom2.replace(/\s+/g, '') : '');
+
+                email = email.replace(/\{[a-zA-Z0-9_]+\}/g, '');
+
+                if (!email.includes('@')) {
+                     email += `@${normalizedDomain}`;
+                } else {
+                    email = email.replace(/@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?=\s*$|$))/, `@${normalizedDomain}`);
+                }
+                
+                email = email.replace(/\.{2,}/g, '.'); 
+                email = email.replace(/^\.|\.$/g, ''); 
+                email = email.replace(/@\./g, '@'); 
+                email = email.replace(/\.@/g, '@'); 
+                email = email.replace(/^-+|-+$/g, ''); 
+
+                return email;
+            }
+
+            isPatternValid() {
+                const pattern = this.elements.patternInput.value;
+                const variablesFound = pattern.match(/{[a-zA-Z0-9_]+}/g);
+                return variablesFound && variablesFound.length > 0;
+            }
+
+            isDomainValid() {
+                return this.elements.domainInput.value.trim() !== '';
+            }
+
+            validateDomainInput() {
+                if (!this.isDomainValid()) {
+                    this.elements.domainInput.classList.add('is-invalid');
+                    this.elements.domainValidationMessage.classList.add('show');
+                } else {
+                    this.elements.domainInput.classList.remove('is-invalid');
+                    this.elements.domainValidationMessage.classList.remove('show');
+                }
+            }
+
+            updatePatternPreview() {
+                const pattern = this.elements.patternInput.value;
+                const domain = this.elements.domainInput.value;
+                const variablesFound = pattern.match(/{[a-zA-Z0-9_]+}/g);
+
+                if (!variablesFound || variablesFound.length === 0) {
+                    this.elements.patternInput.classList.add('is-invalid');
+                    this.elements.patternValidationMessage.classList.add('show');
+                } else {
+                    this.elements.patternInput.classList.remove('is-invalid');
+                    this.elements.patternValidationMessage.classList.remove('show');
+                }
+
+                this.validateDomainInput(); // Validate domain when preview updates
+
+				this.elements.exampleNameDisplay.textContent =
+				"Exemple d'adreça electrònica amb l'usuària:\nMaria del Carme Núñez Cano";
+
+                const highlightedPreview = this.highlightVariables(pattern, this.exampleData);
+                this.elements.patternPreview.innerHTML = highlightedPreview;
+            }
+
+            highlightVariables(pattern, data) {
+                const processedData = {
+                    nom: this.normalizeText(data.nom),
+                    cognom1: this.normalizeText(data.cognom1),
+                    cognom2: this.normalizeText(data.cognom2),
+                    inicial_nom: this.normalizeText(data.nom).charAt(0)
+                };
+                
+				let firstNamePart = '';
+				if (this.config.compoundNameHandling === 'first') {
+					firstNamePart = processedData.nom.split(' ')[0] || '';
+				} else if (this.config.compoundNameHandling === 'last') {
+					const parts = processedData.nom.trim().split(' ');
+					firstNamePart = parts[parts.length - 1] || '';
+				}else {
+					firstNamePart = processedData.nom.replace(/\s+/g, '');
+				}
+				processedData.nom = firstNamePart;
+				processedData.inicial_nom = firstNamePart.charAt(0);
+
+                let finalHighlightedHtml = pattern;
+
+                const highlightReplacements = [
+                    { placeholder: '{inicial_nom}', value: `<span class="variable-part-highlight">${processedData.inicial_nom}</span>` },
+                    { placeholder: '{nom}', value: `<span class="variable-part-highlight">${processedData.nom}</span>` },
+                    { placeholder: '{cognom1}', value: `<span class="variable-part-highlight">${processedData.cognom1.replace(/\s+/g, '')}</span>` },
+                    { placeholder: '{cognom2}', value: `<span class="variable-part-highlight">${(processedData.cognom2 || '').replace(/\s+/g, '')}</span>` }
+                ].sort((a, b) => b.placeholder.length - a.placeholder.length);
+
+                highlightReplacements.forEach(item => {
+                    const regex = new RegExp(this.escapeRegExp(item.placeholder), 'g');
+                    finalHighlightedHtml = finalHighlightedHtml.replace(regex, item.value);
+                });
+
+                const domainPart = `@${this.normalizeText(this.elements.domainInput.value).replace(/^@/, '')}`;
+                if (!finalHighlightedHtml.includes('@')) {
+                    finalHighlightedHtml += domainPart;
+                } else {
+                    finalHighlightedHtml = finalHighlightedHtml.replace(/@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?=\s*$|$))/, domainPart);
+                }
+
+                return finalHighlightedHtml;
+            }
+
+            escapeRegExp(string) {
+                return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+
+            insertVariable(variable) {
+                const input = this.elements.patternInput;
+                const start = input.selectionStart;
+                const end = input.selectionEnd;
+                const value = input.value;
+
+                input.value = value.substring(0, start) + variable + value.substring(end);
+
+                input.selectionStart = input.selectionEnd = start + variable.length;
+
+                this.updatePatternPreview();
+                // Afegeix les crides per actualitzar l'estat del botó i guardar la configuració
+                this.saveSettings();
+                this.updateProcessButtonVisibility();
+                input.focus();
+            }
+
+            handleFileSelect(event) {
+                this.resetState(); 
+                const file = event.target.files[0];
+                if (file) {
+                    this.readExcelFile(file);
+                } else {
+                    this.resetState(); 
+                }
+            }
+
+            handleDragOver(event) {
+                event.preventDefault();
+                event.currentTarget.classList.add('drag-over');
+            }
+
+            handleDragLeave(event) {
+                event.currentTarget.classList.remove('drag-over');
+            }
+
+            handleDrop(event) {
+                this.resetState(); 
+                event.preventDefault();
+                event.currentTarget.classList.remove('drag-over');
+                const file = event.dataTransfer.files[0];
+                this.elements.excelFile.files = event.dataTransfer.files;
+                if (file) {
+                    this.readExcelFile(file);
+                } else {
+                    this.resetState(); 
+                }
+            }
+
+            displayFileInfo(file) {
+                if (file) {
+                    this.elements.fileName.textContent = file.name;
+                    this.elements.fileSize.textContent = `(${this.formatBytes(file.size)})`;
+                    this.elements.fileInfo.style.display = 'flex';
+                } else {
+                    this.elements.fileName.textContent = '';
+                    this.elements.fileSize.textContent = '';
+                    this.elements.fileInfo.style.display = 'none';
+                }
+            }
+
+            formatBytes(bytes, decimals = 2) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const dm = decimals < 0 ? 0 : decimals;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+            }
+
+            readExcelFile(file) {
+                const validExtensions = ['.xlsx', '.xls'];
+                const fileName = file.name.toLowerCase();
+                const isValidExtension = validExtensions.some(ext => fileName.endsWith(ext));
+                if (!isValidExtension) {
+                    this.resetState(); 
+                    this.showError("Només es permeten fulls de càlcul amb extensió .xlsx o .xls.", 5000); 
+                    this.displayFileInfo(null); 
+                    return;
+                }
+
+                this.elements.processBtn.disabled = true; 
+                this.showLoadingState(true);
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        this.rawExcelData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                        if (!this.rawExcelData || this.rawExcelData.length === 0) {
+                            throw new Error("El full de càlcul està buit o no conté dades.");
+                        }
+
+                        const rawHeaders = this.rawExcelData[0] || [];
+                        const uniqueHeadersForMapping = [];
+                        this.originalHeaderIndexMap = {}; // Reset map
+                        const headerCounts = {};
+
+                        rawHeaders.forEach((header, index) => {
+                            let processedHeader = header;
+                            if (processedHeader === null || processedHeader === undefined || String(processedHeader).trim() === '') {
+                                // Skip empty headers, but their original index is still consumed
+                                return;
+                            }
+                            processedHeader = String(processedHeader).trim();
+
+                            let baseHeader = processedHeader;
+                            let uniqueName = baseHeader;
+                            let count = 0;
+
+                            if (headerCounts[baseHeader] !== undefined) {
+                                count = headerCounts[baseHeader] + 1;
+                                uniqueName = `${baseHeader}(${count})`;
+                                headerCounts[baseHeader] = count;
+                            } else {
+                                headerCounts[baseHeader] = 0;
+                            }
+
+                            uniqueHeadersForMapping.push(uniqueName);
+                            this.originalHeaderIndexMap[uniqueName] = index; // Map unique name to original index
+                        });
+                        this.currentHeaders = uniqueHeadersForMapping; // This is the list of unique headers for dropdowns
+
+                        if (this.currentHeaders.length < 3) {
+                            throw new Error("El full de càlcul ha de contenir com a mínim 3 columnes amb dades: 'Nom', 'Cognom 1' i 'Cognom 2' i una fila de dades.");
+                        }
+                        
+                        const hasDataRows = this.rawExcelData.slice(1).some(row => row.some(cell => cell !== null && String(cell).trim() !== ''));
+
+                        if (!hasDataRows) {
+                            throw new Error("El full de càlcul conté capçaleres però no s'han trobat dades d'usuari per processar. Si us plau, carrega un arxiu amb dades.");
+                        }
+                        
+                        this.displayFileInfo(file);
+                        this.generateColumnMappingOptions(this.currentHeaders);
+                        this.updateProcessButtonVisibility(); // Call after mapping options are generated
+                        
+                        // Show both notifications simultaneously
+                        this.showNotification('Revisa l&#39;assignació de columnes a <a href="#" class="notification-link">Configuració</a>.', 'info', 5000, 20, this.elements.infoNotification); 
+                        this.showNotification('Arxiu carregat correctament!', 'success', 5000, 80); 
+
+
+                    } catch (error) {
+                        this.showError(`Error llegint el fitxer: ${error.message}`, 5000); 
+                        this.displayFileInfo(null); 
+                        this.resetState(); 
+                    } finally {
+                        this.elements.excelFile.value = ''; 
+                        this.showLoadingState(false); 
+                    }
+                };
+                reader.onerror = (error) => {
+                    this.showError(`Error llegint el fitxer: ${error.message}`, 5000); 
+                    this.displayFileInfo(null); 
+                    this.resetState(); 
+                    this.elements.excelFile.value = '';
+                    this.showLoadingState(false);
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            /**
+             * Genera les opcions de mapeig de columnes al modal de configuració
+             * i intenta mapejar automàticament les columnes "Nom", "Cognom 1" i "Cognom 2".
+             * Si no es troba una coincidència forta, s'assigna la primera columna disponible.
+             * @param {string[]} headers - Les capçaleres de les columnes del full de càlcul (ja processades i úniques).
+             */
+            generateColumnMappingOptions(headers) {
+                const mappingSection = this.elements.columnMappingSection;
+                mappingSection.innerHTML = ''; 
+
+                if (headers.length === 0) {
+                    mappingSection.innerHTML = '<p class="text-muted">No s\'han trobat capçaleres al fitxer carregat.</p>';
+                    return;
+                }
+
+                const targetColumns = [
+                    { key: 'Nom', keywords: ['nom', 'name', 'nombre'] },
+                    { key: 'Cognom 1', keywords: ['cognom 1', 'cognom1', 'apellido 1', 'apellido1', 'cognom', 'apellido'] },
+                    { key: 'Cognom 2', keywords: ['cognom 2', 'cognom2', 'apellido 2', 'apellido2'] }
+                ];
+
+                const availableHeadersForMapping = new Set(headers);
+                const mappedUniqueHeaders = new Set(); // Keep track of unique headers already mapped
+
+                const findBestMatch = (keywords) => {
+                    for (const keyword of keywords) {
+                        const lowerKeyword = keyword.toLowerCase().trim();
+                        for (const uniqueHeader of availableHeadersForMapping) {
+                            if (uniqueHeader.toLowerCase().trim() === lowerKeyword && !mappedUniqueHeaders.has(uniqueHeader)) {
+                                return uniqueHeader; 
+                            }
+                            // Also check if the unique header (e.g., "Cognom 1(1)") starts with the keyword
+                            if (uniqueHeader.toLowerCase().startsWith(lowerKeyword) && !mappedUniqueHeaders.has(uniqueHeader)) {
+                                return uniqueHeader;
+                            }
+                        }
+                    }
+                    return ''; 
+                };
+
+                // First pass: Try to find exact or strong matches and mark them as used
+                targetColumns.forEach(target => {
+                    let foundHeader = findBestMatch(target.keywords);
+                    
+                    if (foundHeader) {
+                        this.config.requiredColumns[target.key] = foundHeader;
+                        mappedUniqueHeaders.add(foundHeader);
+                    } else {
+                        this.config.requiredColumns[target.key] = ''; // Reset if no match found yet
+                    }
+                });
+
+                // Second pass: Assign any remaining unmapped required columns to the first available unique header
+                targetColumns.forEach(target => {
+                    if (!this.config.requiredColumns[target.key]) { // If still unmapped
+                        const firstAvailable = [...availableHeadersForMapping].find(h => !mappedUniqueHeaders.has(h));
+                        if (firstAvailable) {
+                            this.config.requiredColumns[target.key] = firstAvailable;
+                            mappedUniqueHeaders.add(firstAvailable);
+                        } else if (headers.length > 0) {
+                            // Fallback: if all headers are already mapped by other target columns, or no headers at all, leave it empty
+                            // This case should be rare if there are enough headers
+                            this.config.requiredColumns[target.key] = '';
+                        }
+                    }
+                });
+
+
+                targetColumns.forEach(target => {
+                    const div = document.createElement('div');
+                    div.className = 'column-map-item';
+
+                    const label = document.createElement('label');
+                    label.textContent = `${target.key}:`;
+                    label.setAttribute('for', `map-${target.key.replace(/\s/g, '')}`); 
+
+                    const select = document.createElement('select');
+                    select.id = `map-${target.key.replace(/\s/g, '')}`;
+                    select.className = 'form-input';
+                    select.dataset.targetKey = target.key;
+
+                    // Populate select only with unique headers
+                    headers.forEach(header => {
+                        const option = document.createElement('option');
+                        option.value = header;
+                        option.textContent = header;
+                        select.appendChild(option);
+                    });
+
+                    // Set the selected value based on the config
+                    if (this.config.requiredColumns[target.key] && headers.includes(this.config.requiredColumns[target.key])) {
+                        select.value = this.config.requiredColumns[target.key];
+                    } else if (headers.length > 0) {
+                        // If the saved mapping is invalid or empty, default to the first header
+                        select.value = headers[0];
+                        this.config.requiredColumns[target.key] = headers[0];
+                    } else {
+                        select.value = ''; // No headers available
+                        this.config.requiredColumns[target.key] = '';
+                    }
+
+                    select.addEventListener('change', (e) => {
+                        this.config.requiredColumns[e.target.dataset.targetKey] = e.target.value;
+                        this.saveSettings();
+                        this.updateProcessButtonVisibility(); 
+                    });
+
+                    div.appendChild(label);
+                    div.appendChild(select);
+                    mappingSection.appendChild(div);
+                });
+
+                this.saveSettings(); 
+            }
+
+			updateProcessButtonVisibility() {
+				const isFileLoadedAndValid = this.rawExcelData && this.rawExcelData.length > 0 && this.currentHeaders.length >= 3;
+				const isPatternValid = this.isPatternValid();
+				const isDomainValid = this.isDomainValid();
+
+				// ¿Están mapeadas todas las columnas requeridas?
+				const allRequiredColumnsMapped = Object.keys(this.config.requiredColumns).every(key => {
+					const mappedColumn = this.config.requiredColumns[key];
+					const isMappedAndExists = !!mappedColumn && this.currentHeaders.includes(mappedColumn);
+					return isMappedAndExists;
+				});
+
+				// NUEVO COMPORTAMIENTO:
+				// Si archivo y mapeo OK, mostramos el botón siempre.
+				if (isFileLoadedAndValid && allRequiredColumnsMapped) {
+					this.elements.processButtonGroup.style.display = 'flex';
+
+					// Solo habilitado si patrón y dominio OK
+					this.elements.processBtn.disabled = !(isPatternValid && isDomainValid);
+				} else {
+					// Si no hay archivo válido o mapeo incorrecto, ocultar botón
+					this.elements.processButtonGroup.style.display = 'none';
+					this.elements.processBtn.disabled = true;
+				}
+				return allRequiredColumnsMapped;
+			}
+
+            processData(triggeredByConfigChange = false) { 
+                this.elements.resultTableBody.innerHTML = '';
+                this.elements.resultsSection.style.display = 'none';
+                this.elements.downloadButtons.style.display = 'none';
+                this.elements.searchInput.value = '';
+
+                // Validate pattern and domain before processing
+                if (!this.isPatternValid()) {
+                    this.showError("El patró de l'adreça electrònica no és vàlid. Ha de contenir almenys una variable.", 5000);
+                    return;
+                }
+                if (!this.isDomainValid()) {
+                    this.showError("El domini de centre/empresa no pot estar buit.", 5000);
+                    return;
+                }
+
+                const hasActualDataRows = this.rawExcelData && this.rawExcelData.slice(1).some(row => row.some(cell => cell !== null && String(cell).trim() !== ''));
+
+                if (!hasActualDataRows) { 
+                    this.showError("Carrega un full de càlcul amb dades per processar (no només capçaleres).", 5000);
+                    this.resetStateForNoData(); 
+                    return;
+                }
+
+                if (this.currentHeaders.length < 3) {
+                    this.showError("El full de càlcul ha de contenir com a mínim 3 columnes amb dades: 'Nom', 'Cognom 1' i 'Cognom 2' i una fila de dades", 5000);
+                    this.resetStateForNoData(); 
+                    return;
+                }
+                
+                // Use this.rawExcelData[0] for original headers to get data by index
+                const originalHeadersRow = this.rawExcelData[0] || [];
+                let dataRows = this.rawExcelData.slice(1);
+
+                dataRows = dataRows.filter(row => {
+                    return row.some(cell => cell !== null && String(cell).trim() !== '');
+                });
+
+                const processedDataTemp = [];
+                let emptyFieldCount = 0; 
+
+                dataRows.forEach((row, rowIndex) => {
+                    const person = {};
+                    // Get the unique mapped names from config
+                    const nomColMappedName = this.config.requiredColumns['Nom'];
+                    const cognom1ColMappedName = this.config.requiredColumns['Cognom 1'];
+                    const cognom2ColMappedName = this.config.requiredColumns['Cognom 2'];
+
+                    // Use the originalHeaderIndexMap to get the correct index for data retrieval
+                    const nomColIndex = this.originalHeaderIndexMap[nomColMappedName];
+                    const cognom1ColIndex = this.originalHeaderIndexMap[cognom1ColMappedName];
+                    const cognom2ColIndex = this.originalHeaderIndexMap[cognom2ColMappedName];
+
+                    // Retrieve content using these original indices, fallback to undefined if index is not found
+                    const nomContent = (nomColIndex !== undefined && nomColIndex !== -1) ? row[nomColIndex] : undefined;
+                    const cognom1Content = (cognom1ColIndex !== undefined && cognom1ColIndex !== -1) ? row[cognom1ColIndex] : undefined;
+                    const cognom2Content = (cognom2ColIndex !== undefined && cognom2ColIndex !== -1) ? row[cognom2ColIndex] : undefined;
+
+                    console.log(`Processing row ${rowIndex + 1}:`);
+                    console.log(`  Mapped Nom: '${nomColMappedName}' (Original Index: ${nomColIndex}), Content: '${nomContent}'`);
+                    console.log(`  Mapped Cognom 1: '${cognom1ColMappedName}' (Original Index: ${cognom1ColIndex}), Content: '${cognom1Content}'`);
+                    console.log(`  Mapped Cognom 2: '${cognom2ColMappedName}' (Original Index: ${cognom2ColIndex}), Content: '${cognom2Content}'`);
+
+
+                    // Check for empty fields (for warning notification)
+                    if (!nomContent || String(nomContent).trim() === '') {
+                        emptyFieldCount++;
+                    }
+                    if (!cognom1Content || String(cognom1Content).trim() === '') {
+                        emptyFieldCount++;
+                    }
+                    if (!cognom2Content || String(cognom2Content).trim() === '') {
+                        emptyFieldCount++;
+                    }
+                    
+                    // Assign to person object using the *mapped names* as keys, for generateEmail function
+                    person[nomColMappedName] = nomContent;
+                    person[cognom1ColMappedName] = cognom1Content;
+                    person[cognom2ColMappedName] = cognom2Content;
+                    
+                    const normalizedNom = this.normalizeText(person[nomColMappedName]);
+                    const normalizedCognom1 = this.normalizeText(person[cognom1ColMappedName]);
+
+                    if (!normalizedNom && !normalizedCognom1) {
+                        return; // Skip rows where both Name and First Last Name are empty after normalization
+                    }
+
+                    const email = this.generateEmail(person, this.elements.patternInput.value, this.elements.domainInput.value);
+                    
+                    processedDataTemp.push({
+                        id: rowIndex,
+                        originalRowIndex: rowIndex + 1,
+                        nom: nomContent || '', // Store original content for display
+                        cognom1: cognom1Content || '',
+                        cognom2: cognom2Content || '',
+                        email: email,
+                        isDuplicate: false
+                    });
+                });
+
+                this.processedData = processedDataTemp;
+                this.recalculateDuplicates();
+                this.filteredData = [...this.processedData];
+
+                this.updateResultsTable();
+
+                this.elements.resultsSection.style.display = 'block';
+                this.elements.downloadButtons.style.display = 'flex';
+                this.showLoadingState(false);
+                
+                if (!triggeredByConfigChange) {
+                    this.showNotification('Adreces generades correctament!');
+                }
+
+                if (emptyFieldCount > 0) {
+                    this.showEmptyFieldsWarningNotification(`S'han detectat ${emptyFieldCount} camps buits a les columnes 'Nom', 'Cognom 1' o 'Cognom 2'.`);
+                }
+
+                this.hasGeneratedEmails = true; 
+            }
+
+			recalculateDuplicates() {
+				// Primer, resetegem tots els isDuplicate a false
+				this.processedData.forEach(item => {
+					item.isDuplicate = false;
+					item.isFirstOccurrence = false; // Nova propietat
+				});
+
+				const emailCounts = {};
+				const firstOccurrenceMap = {}; // Per rastrejar la primera ocurrència de cada email
+				
+				// Recomptem totes les ocurrències de cada email
+				this.processedData.forEach(item => {
+					emailCounts[item.email] = (emailCounts[item.email] || 0) + 1;
+					
+					// Si és la primera vegada que veiem aquest email, marquem com a primera ocurrència
+					if (emailCounts[item.email] === 1) {
+						firstOccurrenceMap[item.email] = item.id;
+						item.isFirstOccurrence = true;
+					}
+				});
+
+				// Marquem com a duplicats tots els emails que apareixen més d'una vegada
+				let duplicatesCount = 0;
+				this.processedData.forEach(item => {
+					if (emailCounts[item.email] > 1) {
+						item.isDuplicate = true;
+						// Si no és la primera ocurrència, no és la primera
+						if (firstOccurrenceMap[item.email] !== item.id) {
+							item.isFirstOccurrence = false;
+						}
+						duplicatesCount++;
+					} else {
+						item.isDuplicate = false;
+						item.isFirstOccurrence = true; // Els únics sempre són primera ocurrència
+					}
+				});
+				
+				// Calculem correctament els valors
+				const uniqueCount = new Set(this.processedData.map(item => item.email)).size;
+				const totalCount = this.processedData.length;
+				const actualDuplicatesCount = totalCount - uniqueCount;
+				
+				this.updateStats(totalCount, uniqueCount, actualDuplicatesCount);
+			}
+
+			updateResultsTable(dataToDisplay = this.filteredData) {
+				const tbody = this.elements.resultTableBody;
+				tbody.innerHTML = '';
+
+				if (dataToDisplay.length === 0) {
+					tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #6c757d;">No s\'han trobat resultats.</td></tr>';
+					this.elements.searchResults.textContent = '0 resultats';
+					return;
+				}
+
+				dataToDisplay.forEach((rowData, idx) => {
+					const row = tbody.insertRow();
+					row.dataset.id = rowData.id;
+					// Classes duplicat, etc.
+					if (rowData.isDuplicate) {
+						if (rowData.isFirstOccurrence) {
+							row.classList.add('duplicate-row-first');
+						} else {
+							row.classList.add('duplicate-row-other');
+						}
+					}
+
+					// Cel·la de numeració
+					const numCell = document.createElement('td');
+					numCell.textContent = idx + 1;
+					numCell.style.fontWeight = 'bold';
+
+					const createCell = (content, isRequiredField = false, isEmailColumn = false) => {
+						const cell = document.createElement('td');
+						let displayContent = content || '';
+						let innerHtml = `<span class="cell-text">${displayContent}</span>`;
+						if (isRequiredField && (!content || String(content).trim() === '')) {
+							cell.classList.add('empty-cell-highlight');
+						}
+						if (isEmailColumn) {
+							cell.classList.add('editable');
+							innerHtml += `<i class="fas fa-pencil-alt edit-icon"></i><div class="edit-tooltip">Edita i prem Enter per desar</div>`;
+						}
+						cell.innerHTML = innerHtml;
+						return cell;
+					};
+
+					const nomCell = createCell(rowData.nom, true);
+					const cognom1Cell = createCell(rowData.cognom1, true);
+					const cognom2Cell = createCell(rowData.cognom2, true);
+					const emailCell = createCell(rowData.email, false, true);
+					const duplicateCell = document.createElement('td');
+					duplicateCell.innerHTML = rowData.isDuplicate ? '<i class="fas fa-exclamation-triangle"></i> Sí' : 'No';
+
+					// Afegir la numeració al principi
+					row.appendChild(numCell);
+					row.appendChild(nomCell);
+					row.appendChild(cognom1Cell);
+					row.appendChild(cognom2Cell);
+					row.appendChild(emailCell);
+					row.appendChild(duplicateCell);
+				});
+					this.elements.searchResults.textContent = `${dataToDisplay.length} resultats`;
+			}
+
+			updateStats(total, unique, duplicates) {
+				this.elements.totalEmails.textContent = total;
+				this.elements.uniqueEmails.textContent = unique;
+				this.elements.duplicateEmails.textContent = duplicates;
+
+				if (duplicates > 0) {
+					this.elements.duplicatesCard.style.display = 'block';
+				} else {
+					this.elements.duplicatesCard.style.display = 'none';
+				}
+			}
+            handleSearch() {
+                const searchTerm = this.elements.searchInput.value.toLowerCase().trim(); 
+                console.log("Search term:", searchTerm);
+
+                if (!searchTerm) {
+                    this.updateResultsTable(this.processedData);
+                    this.elements.searchResults.textContent = '';
+                    return;
+                }
+
+                let filtered = [];
+                if (searchTerm === 'buits' || searchTerm === 'empty' || searchTerm === 'buit'  || searchTerm === 'buida' || searchTerm === 'buides') {
+                    filtered = this.processedData.filter(item => {
+                        const nomIsEmpty = !item.nom || String(item.nom).trim() === '';
+                        const cognom1IsEmpty = !item.cognom1 || String(item.cognom1).trim() === '';
+                        const cognom2IsEmpty = !item.cognom2 || String(item.cognom2).trim() === '';
+                        
+                        console.log(`Filtering for empty - Item ID: ${item.id}`);
+                        console.log(`  Nom: '${item.nom}' (IsEmpty: ${nomIsEmpty})`);
+                        console.log(`  Cognom1: '${item.cognom1}' (IsEmpty: ${cognom1IsEmpty})`);
+                        console.log(`  Cognom2: '${item.cognom2}' (IsEmpty: ${cognom2IsEmpty})`);
+                        
+                        return nomIsEmpty || cognom1IsEmpty || cognom2IsEmpty;
+                    });
+                    this.elements.searchResults.textContent = `Trobats ${filtered.length} resultats amb camps buits.`;
+                } else {
+                    filtered = this.processedData.filter(item => {
+                        const nomMatch = item.nom.toLowerCase().includes(searchTerm);
+                        const cognom1Match = item.cognom1.toLowerCase().includes(searchTerm);
+                        const cognom2Match = (item.cognom2 && item.cognom2.toLowerCase().includes(searchTerm));
+                        const emailMatch = item.email.toLowerCase().includes(searchTerm);
+
+                        let duplicateMatch = false;
+                        if (searchTerm === 'sí' || searchTerm === 'si') { 
+                            duplicateMatch = item.isDuplicate === true;
+                        } else if (searchTerm === 'no') {
+                            duplicateMatch = item.isDuplicate === false;
+                        }
+
+                        return nomMatch || cognom1Match || cognom2Match || emailMatch || duplicateMatch;
+                    });
+                    this.elements.searchResults.textContent = `Trobats ${filtered.length} resultats per "${searchTerm}"`;
+                }
+
+                this.filteredData = filtered; 
+                this.updateResultsTable(this.filteredData); 
+            }
+
+            handleTableEdit(event) {
+                const targetCell = event.target.closest('td.editable');
+                if (!targetCell || targetCell.querySelector('input') || targetCell.cellIndex !== 4) { 
+                    return;
+                }
+
+                const contentElement = targetCell.querySelector('.cell-text'); 
+                const originalContent = contentElement.textContent;
+                const rowIndex = targetCell.closest('tr').dataset.id;
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'editable-cell-input';
+                input.value = originalContent;
+
+                contentElement.style.display = 'none'; 
+                const editIcon = targetCell.querySelector('.edit-icon');
+                if (editIcon) {
+                    editIcon.style.display = 'none'; 
+                }
+
+                let tooltip = targetCell.querySelector('.edit-tooltip');
+                if (!tooltip) {
+                    tooltip = document.createElement('div');
+                    tooltip.className = 'edit-tooltip';
+                    tooltip.textContent = 'Edita i prem Enter per desar';
+                    targetCell.appendChild(tooltip);
+                }
+
+                targetCell.insertBefore(input, tooltip); 
+                input.focus();
+
+                requestAnimationFrame(() => {
+                    tooltip.classList.add('show');
+                });
+
+                const saveEdit = () => {
+                    const newContent = input.value.trim();
+                    tooltip.classList.remove('show');
+
+                    if (newContent !== originalContent) {
+                        const itemIndex = this.processedData.findIndex(item => String(item.id) === rowIndex);
+                        if (itemIndex !== -1) {
+                            this.processedData[itemIndex].email = newContent; 
+                            this.recalculateDuplicates(); 
+                            this.updateResultsTable(); 
+                            this.showNotification('Adreça electrònica modificada i duplicats revalidats!');
+							// NOU: Actualitzar el filtre si hi ha una cerca activa
+							if (this.elements.searchInput.value.trim() !== '') {
+								this.handleSearch();
+							}
+                        }
+                    } 
+                    if (contentElement) {
+                        contentElement.style.display = 'inline';
+                    }
+                    if (editIcon) {
+                        editIcon.style.display = 'inline';
+                    }
+                    input.remove(); 
+                };
+
+                input.addEventListener('blur', saveEdit);
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        input.blur(); 
+                    }
+                });
+            }
+
+            downloadXlsx() {
+			
+				const ws_data = [
+					['#', 'Nom', 'Cognom 1', 'Cognom 2', 'Adreça electrònica', 'Adreça duplicada?'],
+					...this.processedData.map((item, idx) => [
+						idx + 1,
+						item.nom,
+						item.cognom1,
+						item.cognom2,
+						item.email,
+						item.isDuplicate ? 'Sí' : 'No'
+					])
+				];
+                const ws = XLSX.utils.aoa_to_sheet(ws_data);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Adreces Generades");
+                XLSX.writeFile(wb, "adreces_generades.xlsx");
+                this.showNotification('Arxiu XLSX preparat per a la descàrrega!');
+            }
+
+            downloadCsv() {			
+				const headers = ['#', 'Nom', 'Cognom 1', 'Cognom 2', 'Adreça electrònica', 'Adreça duplicada?'];
+				const data = this.processedData.map((item, idx) => [
+					idx + 1,
+					item.nom,
+					item.cognom1,
+					item.cognom2,
+					item.email,
+					item.isDuplicate ? 'Sí' : 'No'
+				]);
+				let csvContent = headers.map(h => `"${h}"`).join(';') + '\n';
+				csvContent += data.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;'});
+                const link = document.createElement('a');
+                if (link.download !== undefined) {
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', 'adreces_generades.csv');
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    this.showNotification('Arxiu CSV preparat per a la descàrrega!');
+                }
+            }
+
+            async copyTableToClipboard() {
+                if (this.processedData.length === 0) {
+                    this.showWarning('No hi ha dades per copiar.');
+                    return;
+                }
+
+                try {	
+					const headers = ['#', 'Nom', 'Cognom 1', 'Cognom 2', 'Adreça electrònica', 'Adreça duplicada?'];
+					const headerRow = headers.join('\t');
+					const dataRows = this.processedData.map((item, idx) => [
+						idx + 1,
+						item.nom,
+						item.cognom1,
+						item.cognom2,
+						item.email,
+						item.isDuplicate ? 'Sí' : 'No'
+					].join('\t'));
+					const tableText = [headerRow, ...dataRows].join('\n');
+				    await navigator.clipboard.writeText(tableText);
+                    this.showNotification('Taula copiada al portaretalls!');
+
+                } catch (err) {
+                    const textArea = document.createElement('textarea');
+                    const headers = ['Nom', 'Cognom 1', 'Cognom 2', 'Adreça electrònica', 'Adreça duplicada?'];
+                    const headerRow = headers.join('\t');
+
+                    const dataRows = this.processedData.map(item => [
+                        item.nom,
+                        item.cognom1,
+                        item.cognom2,
+                        item.email,
+                        item.isDuplicate ? 'Sí' : 'No'
+                    ].join('\t'));
+
+                    textArea.value = [headerRow, ...dataRows].join('\n');
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+
+                    this.showNotification('Taula copiada al portaretalls! (Utilitzant mètode de compatibilitat)');
+                }
+            }
+
+            showError(message, duration = 3000, topPosition = 20) { 
+                this.showNotification(message, 'error', duration, topPosition);
+            }
+
+            showWarning(message, duration = 3000, topPosition = 20) { 
+                this.showNotification(message, 'warning', duration, topPosition);
+            }
+
+            // Updated showNotification to accept a targetElement
+            showNotification(message, type = 'success', duration = 3000, topPosition = 20, targetElement = null) {
+                const notification = targetElement || this.elements.notification;
+                const notificationText = notification.querySelector('span');
+                const icon = notification.querySelector('i');
+
+                notification.classList.remove('success', 'info', 'error', 'warning'); 
+                notification.style.backgroundColor = ''; // Reset background for type-specific styling
+
+                if (type === 'info') {
+                    notification.classList.add('info');
+                    icon.className = 'fas fa-info-circle';
+                } else if (type === 'error') {
+                    notification.classList.add('error');
+                    icon.className = 'fas fa-exclamation-circle';
+                } else if (type === 'warning') {
+                    notification.classList.add('warning');
+                    icon.className = 'fas fa-exclamation-triangle';
+                }
+                else { // Default to success
+                    notification.classList.add('success');
+                    icon.className = 'fas fa-check-circle';
+                }
+
+                notificationText.innerHTML = message;
+                notification.style.top = `${topPosition}px`; 
+                notification.style.display = 'flex'; 
+                notification.classList.add('show');
+
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => { notification.style.display = 'none'; }, 300); 
+                }, duration);
+            }
+
+            showEmptyFieldsWarningNotification(message, duration = 5000, topPosition = 80) { 
+                const notification = this.elements.emptyFieldsWarningNotification;
+                const icon = notification.querySelector('i');
+                notification.classList.remove('success', 'info', 'error', 'warning'); 
+                notification.classList.add('warning'); 
+                icon.className = 'fas fa-exclamation-triangle'; 
+
+                this.elements.emptyFieldsWarningNotificationText.innerHTML = message;
+                notification.style.top = `${topPosition}px`; 
+                notification.style.display = 'flex'; 
+                notification.classList.add('show');
+
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => { notification.style.display = 'none'; }, 300); 
+                }, duration);
+            }
+
+            showLoadingState(isLoading) {
+                this.elements.processBtnText.style.display = isLoading ? 'none' : 'inline';
+                this.elements.loader.style.display = isLoading ? 'inline-block' : 'none';
+                this.elements.processBtn.setAttribute('aria-busy', isLoading);
+            }
+
+            resetState() {
+                this.rawExcelData = null;
+                this.processedData = [];
+                this.filteredData = [];
+                this.currentHeaders = [];
+                this.originalHeaderIndexMap = {}; // Reset map
+                this.isSettingsModalForcedOpen = false; 
+                this.hasGeneratedEmails = false; 
+                this.config.requiredColumns = {
+                    'Nom': '',
+                    'Cognom 1': '',
+                    'Cognom 2': ''
+                };
+                this.elements.fileInfo.style.display = 'none';
+                this.elements.resultTableBody.innerHTML = '';
+                this.elements.resultsSection.style.display = 'none';
+                this.elements.downloadButtons.style.display = 'none'; 
+                this.updateStats(0, 0, 0);
+                this.elements.searchInput.value = '';
+                this.elements.searchResults.textContent = '';
+                this.elements.columnMappingSection.innerHTML = '<p class="text-muted">Carrega un full de càlcul per veure les opcions d&#39;assignació de columnes.</p>';
+                this.updatePatternPreview(); 
+                this.updateProcessButtonVisibility(); 
+            }
+
+            resetStateForNoData() {
+                this.processedData = [];
+                this.filteredData = [];
+                this.elements.resultTableBody.innerHTML = '';
+                this.elements.resultsSection.style.display = 'none';
+                this.elements.downloadButtons.style.display = 'none'; 
+                this.updateStats(0, 0, 0);
+                this.elements.searchInput.value = '';
+                this.elements.searchResults.textContent = '';
+                this.updateProcessButtonVisibility(); 
+            }
+
+            scrollToColumnMapping() {
+                const section = document.getElementById('columnMappingSection'); 
+                if (section) {
+                    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+
+            openModal(modalElement) {
+                modalElement.style.display = 'block';
+                const focusableElements = modalElement.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+                const firstFocusableElement = focusableElements[0];
+                if (firstFocusableElement) {
+                    firstFocusableElement.focus();
+                }
+            }
+
+            closeModal(modalElement) {
+                if (modalElement.id === 'settingsModal') {
+                    const allRequiredColumnsMapped = this.updateProcessButtonVisibility(); 
+
+                    if (this.isSettingsModalForcedOpen && !allRequiredColumnsMapped) {
+                        return; 
+                    } else {
+                        this.isSettingsModalForcedOpen = false; 
+                        this.checkAndRegenerateEmailsOnModalClose(); 
+                    }
+                }
+                modalElement.style.display = 'none';
+            }
+
+            checkAndRegenerateEmailsOnModalClose() {
+                if (!this.hasGeneratedEmails) {
+                    return;
+                }
+
+                const currentConfig = JSON.stringify(this.config);
+                const currentPattern = this.elements.patternInput.value;
+                const currentDomain = this.elements.domainInput.value;
+
+                const configChanged = currentConfig !== this.initialConfigSnapshot.config ||
+                                      currentPattern !== this.initialConfigSnapshot.pattern ||
+                                      currentDomain !== this.initialConfigSnapshot.domain;
+
+                if (configChanged) {
+                    this.showNotification('Adreces generades amb la nova configuració.', 'success', 5000); 
+                    this.processData(true); 
+                    this.initialConfigSnapshot = {
+                        config: currentConfig,
+                        pattern: currentPattern,
+                        domain: currentDomain
+                    };
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new EmailGenerator();
+        });
+    </script>
+</body>
+</html>
